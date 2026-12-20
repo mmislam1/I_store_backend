@@ -28,5 +28,5 @@ export function parseOrder(value: unknown): OrderInput {
     return { productId: line.productId.toLowerCase(), quantity: line.quantity };
   }).sort((a, b) => a.productId.localeCompare(b.productId));
   if (new Set(items.map(item => item.productId)).size !== items.length) return fail();
-  return { clientId: body.clientId, recipient, address, items };
+  return { clientId: body.clientId.toLowerCase(), recipient, address, items };
 }

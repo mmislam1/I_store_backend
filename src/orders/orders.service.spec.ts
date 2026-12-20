@@ -51,6 +51,14 @@ describe('order submissions', () => {
     await expect(service.create(key, { ...body, address: 'Another address' })).rejects.toMatchObject({ status: 409 });
     expect(orders.size).toBe(1);
   });
+  it('treats UUID letter casing consistently', async () => {
+    const { service, orders } = fixture();
+    const uuid = 'abcdefab-cdef-4abc-8def-abcdefabcdef';
+    const first = await service.create(uuid, { ...body, clientId: uuid });
+    const replay = await service.create(uuid.toUpperCase(), { ...body, clientId: uuid.toUpperCase() });
+    expect(replay).toEqual(first);
+    expect(orders.size).toBe(1);
+  });
   it('rejects a later distinct key inside the delay', async () => {
     vi.stubEnv('CHECKOUT_DELAY_MS', '60000');
     const { service, orders } = fixture();

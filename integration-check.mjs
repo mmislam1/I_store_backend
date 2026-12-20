@@ -1,4 +1,4 @@
-import { MongoMemoryReplSet } from 'mongodb-memory-server';
+import { MongoMemoryReplSet } from 'mongodb-memory-server-core';
 import { spawn, spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { createServer } from 'node:net';
@@ -16,7 +16,7 @@ async function freePort() {
 try {
   mongo = await MongoMemoryReplSet.create({ replSet: { count: 1, storageEngine: 'wiredTiger' } });
   const port = await freePort();
-  const env = { ...process.env, DATABASE_URL: mongo.getUri('store_test'), PORT: String(port), CHECKOUT_DELAY_MS: '60000' };
+  const env = { ...process.env, DATABASE_URL: mongo.getUri('store_test'), PORT: String(port), CHECKOUT_DELAY_MS: '60000', SEED_SAMPLE_PRODUCTS: 'true' };
   const push = spawnSync(process.execPath, ['node_modules/prisma/build/index.js', 'db', 'push', '--skip-generate'], { env, stdio: 'inherit', timeout: 180000 });
   if (push.status !== 0) throw new Error('Prisma db push failed');
   server = spawn(process.execPath, ['dist/main.js'], { env, stdio: 'inherit' });
@@ -30,6 +30,8 @@ try {
     await new Promise(resolve => setTimeout(resolve, 1000));
   }
   assert.equal(products?.length, 6, 'Startup should seed six products');
+  assert.equal((await fetch(base + '/health/live')).status, 200);
+  assert.equal((await fetch(base + '/health/ready')).status, 200);
   const key = randomUUID();
   const body = { clientId: randomUUID(), recipient: 'Test Recipient', address: 'Sample Address', items: [{ productId: products[0].id, quantity: 2 }] };
   const submit = (id, payload = body) => fetch(base + '/orders', { method: 'POST', headers: { 'content-type': 'application/json', 'idempotency-key': id }, body: JSON.stringify(payload) });

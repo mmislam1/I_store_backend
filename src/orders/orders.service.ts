@@ -12,8 +12,9 @@ export class OrdersService {
   private readonly delayMs = Math.max(0, Math.min(60000, Number(process.env.CHECKOUT_DELAY_MS ?? 2000) || 0));
   constructor(private readonly db: PrismaService) {}
 
-  async create(key: unknown, raw: unknown) {
-    if (!isUuid(key)) throw new BadRequestException('A UUID v4 idempotency key is required');
+  async create(rawKey: unknown, raw: unknown) {
+    if (!isUuid(rawKey)) throw new BadRequestException('A UUID v4 idempotency key is required');
+    const key = rawKey.toLowerCase();
     const input = parseOrder(raw);
     const requestBody = JSON.stringify(input);
     const replay = (order: { requestBody: string; clientId: string }) => {
