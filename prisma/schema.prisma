@@ -1,0 +1,43 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+model Product {
+  id          String @id @default(auto()) @map("_id") @db.ObjectId
+  sku         String @unique
+  name        String
+  description String
+  category    String
+  image       String
+  priceCents  Int
+}
+
+model Order {
+  id              String      @id @default(auto()) @map("_id") @db.ObjectId
+  idempotencyKey  String      @unique
+  clientId        String
+  requestBody     String
+  lines           OrderLine[]
+  totalCents      Int
+  recipient       String
+  address         String
+  createdAt       DateTime    @default(now())
+}
+
+type OrderLine {
+  productId  String
+  name       String
+  quantity   Int
+  priceCents Int
+}
+
+model CheckoutWindow {
+  id            String   @id @map("_id")
+  key           String
+  nextAllowedAt DateTime
+}
